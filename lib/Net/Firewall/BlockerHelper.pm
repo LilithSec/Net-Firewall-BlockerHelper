@@ -159,6 +159,8 @@ sub new {
 				28 => 'cidrItemNotCidr',
 				29 => 'cidrNotSupported',
 				30 => 'listCidrFailed',
+				31 => 'commitFailed',
+				32 => 'commitNotSupported',
 			},
 			fatal_flags      => {},
 			perror_not_fatal => 0,
@@ -889,6 +891,59 @@ sub flush {
 	}
 } ## end sub flush
 
+=head2 commit
+
+Tells the backend to write out any state it has been holding back from
+persistent storage.
+
+Most backends have nothing to hold back, as the firewall they drive is the
+only copy of the state, and those do not implement this at all; calling it
+for one of them sets the commitNotSupported error.
+L<Net::Firewall::BlockerHelper::backends::openwrt> is currently the only
+backend that does implement it, where bans are applied to the live nftables
+sets straight away but only reach the UCI config, and so the router's flash,
+when this is called.
+
+Where a backend does implement it, it is safe to call as often as wanted and
+is a noop when there is nothing outstanding. How often it is worth calling is
+a trade off between how much of the ban list can be lost and, for a backend
+writing to flash, how much wear is acceptable.
+
+    $fw_helper->ban(ban => '1.2.3.4');
+    $fw_helper->ban(ban => '5.6.7.8');
+    $fw_helper->commit;
+
+=cut
+
+sub commit {
+	my ( $self, %opts ) = @_;
+
+	$self->errorblank;
+	$self->{test_data} = undef;
+
+	if ( !defined( $self->{backend_obj} ) ) {
+		$self->{error}       = 31;
+		$self->{errorString} = 'No backend object present... init_backend has not been called';
+		$self->warn;
+		return;
+	}
+
+	if ( !$self->{backend_obj}->can('commit') ) {
+		$self->{error}       = 32;
+		$self->{errorString} = 'the "' . $self->{backend} . '" backend does not implement commit';
+		$self->warn;
+		return;
+	}
+
+	eval { $self->{backend_obj}->commit; };
+	if ($@) {
+		$self->{error}       = 31;
+		$self->{errorString} = 'backend commit failed... ' . $@;
+		$self->warn;
+		return;
+	}
+} ## end sub commit
+
 =head1 ERROR CODES / FLAGS
 
 Error handling is provided by L<Error::Helper>. All
@@ -992,6 +1047,15 @@ The selected backend does not support CIDR bans.
 =head2 30, listCidrFailed
 
 Failed to get a list of CIDR bans.
+
+=head2 31, commitFailed
+
+Failed to commit the backend's outstanding state.
+
+=head2 32, commitNotSupported
+
+The selected backend does not implement commit, having no state that is held
+back from persistent storage.
 
 =head1 AUTHOR
 
