@@ -2,6 +2,10 @@ Revision history for Net-Firewall-BlockerHelper
 
 0.3.0   unreleased
         - JSON backends now use JSON::MaybeXS instead of JSON and now a requirement.
+        - aws_wafv2, azure, file_reload: a failed ban or unban no longer changes
+          the ban list, so retrying it runs again rather than being taken as
+          already done.
+        - cloud_armor: same for a failed unban.
 
 0.2.0   2026-08-08/17:30
         - Add the openwrt backend, driving OpenWrt fw4 via UCI, either
