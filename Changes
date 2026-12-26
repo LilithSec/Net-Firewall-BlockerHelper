@@ -1,5 +1,8 @@
 Revision history for Net-Firewall-BlockerHelper
 
+0.3.0   unreleased
+        - JSON backends now use JSON::MaybeXS instead of JSON and now a requirement.
+
 0.2.0   2026-08-08/17:30
         - Add the openwrt backend, driving OpenWrt fw4 via UCI, either
           locally or on a remote router over ubus JSON-RPC. Supports CIDR
