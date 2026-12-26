@@ -68,6 +68,7 @@ t/failed_retry.t
 t/fastly.t
 t/file_reload.t
 t/firewalld.t
+t/flush_partial.t
 t/fortigate.t
 t/hosts_deny.t
 t/ipfw.t
