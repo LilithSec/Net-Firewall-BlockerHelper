@@ -1,6 +1,6 @@
 Revision history for Net-Firewall-BlockerHelper
 
-0.3.0   unreleased
+0.3.0   2026-12-25/19:30
         - JSON backends now use JSON::MaybeXS instead of JSON and now a requirement.
         - A failed operation no longer changes the ban list, so retrying it runs
           again rather than being taken as already done.
