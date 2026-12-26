@@ -849,15 +849,22 @@ sub flush {
 	}
 
 	# the rule is re-rendered from both sets, so clear both to empty it
-	$self->{banned}      = {};
-	$self->{banned_cidr} = {};
-
-	my $command = $self->_update_command;
+	my $command;
+	{
+		# render the update with nothing banned; the ban list itself is only emptied
+		# once the command has worked
+		local $self->{banned}      = {};
+		local $self->{banned_cidr} = {};
+		$command = $self->_update_command;
+	}
 	if ( $self->{testing} ) {
 		$self->{frontend_obj}->{test_data} = [$command];
 	} else {
 		$self->_run( $command, 25 );
 	}
+
+	$self->{banned}      = {};
+	$self->{banned_cidr} = {};
 } ## end sub flush
 
 =head1 ERROR CODES / FLAGS

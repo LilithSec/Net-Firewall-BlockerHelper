@@ -288,9 +288,9 @@ sub _render {
 # and not with the operation that triggered it. Only reload failures use the
 # passed code.
 #
-# The ban and unban paths change the internal ban list before calling this,
-# since the file is rendered from that list. They pass a rollback that undoes
-# the change if the write or the reload fails. Without it a retry would find
+# The ban, unban, and flush paths change the internal ban list before calling
+# this, since the file is rendered from that list. They pass a rollback that
+# undoes the change if the write or the reload fails. Without it a retry would find
 # the list already as wanted and report success without running the reload
 # again. After a failed reload the file is also written again from the rolled
 # back list, so the two stay in agreement. The reload is not run a second time.
@@ -321,8 +321,8 @@ sub _render {
 #     # from ban, so a reload failure reads as banFailed and the add is undone
 #     $self->_apply( 13, sub { delete( $self->{banned}{ $opts{ban} } ) } );
 #
-#     # from flush
-#     $self->_apply(25);
+#     # from re_init, which changes nothing and so has nothing to undo
+#     $self->_apply(16);
 #
 # In testing mode nothing is written and no hook is run. What would have
 # happened is recorded on the frontend's test_data as a hashref instead:
@@ -737,13 +737,11 @@ sub teardown {
 
 	# leave an empty (header/footer only) file behind; both the single IP and
 	# CIDR state are stashed so the empty render omits them but they survive
-	my %saved_banned      = %{ $self->{banned} };
-	my %saved_banned_cidr = %{ $self->{banned_cidr} };
-	$self->{banned}      = {};
-	$self->{banned_cidr} = {};
+	#
+	# local so that they survive a failure, which dies, as well
+	local $self->{banned}      = {};
+	local $self->{banned_cidr} = {};
 	$self->_apply(17);
-	$self->{banned}      = \%saved_banned;
-	$self->{banned_cidr} = \%saved_banned_cidr;
 } ## end sub teardown
 
 =head2 stop
@@ -809,9 +807,10 @@ sub flush {
 
 	# the file is re-rendered from full state, so clearing both hashes removes
 	# every single IP and CIDR ban at once
+	my ( $banned, $banned_cidr ) = ( $self->{banned}, $self->{banned_cidr} );
 	$self->{banned}      = {};
 	$self->{banned_cidr} = {};
-	$self->_apply(25);
+	$self->_apply( 25, sub { ( $self->{banned}, $self->{banned_cidr} ) = ( $banned, $banned_cidr ) } );
 } ## end sub flush
 
 =head1 ERROR CODES / FLAGS

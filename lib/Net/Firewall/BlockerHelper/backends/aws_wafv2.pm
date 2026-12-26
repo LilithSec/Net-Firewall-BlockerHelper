@@ -983,18 +983,15 @@ sub teardown {
 
 	# render updates against an empty ban set without disturbing the retained
 	# lists; both single IPs and CIDR ranges live in the same IP sets
-	my %saved      = %{ $self->{banned} };
-	my %saved_cidr = %{ $self->{banned_cidr} };
-	$self->{banned}      = {};
-	$self->{banned_cidr} = {};
+	#
+	# local so that they come back on a failure, which dies, as well
+	local $self->{banned}      = {};
+	local $self->{banned_cidr} = {};
 
 	my @commands;
 	foreach my $fam ( $self->_configured_families ) {
 		$self->_apply_family( $fam, 17, \@commands );
 	}
-
-	$self->{banned}      = \%saved;
-	$self->{banned_cidr} = \%saved_cidr;
 
 	if ( $self->{testing} ) {
 		$self->{frontend_obj}->{test_data} = \@commands;
@@ -1072,16 +1069,21 @@ sub flush {
 	}
 
 	# the IP sets are emptied at once, dropping both single IPs and CIDR ranges
-	$self->{banned}      = {};
-	$self->{banned_cidr} = {};
-
 	my @commands;
-	foreach my $fam ( $self->_configured_families ) {
-		$self->_apply_family( $fam, 25, \@commands );
+	{
+		# local so that a failure, which dies, leaves the ban list as it was
+		local $self->{banned}      = {};
+		local $self->{banned_cidr} = {};
+		foreach my $fam ( $self->_configured_families ) {
+			$self->_apply_family( $fam, 25, \@commands );
+		}
 	}
 	if ( $self->{testing} ) {
 		$self->{frontend_obj}->{test_data} = \@commands;
 	}
+
+	$self->{banned}      = {};
+	$self->{banned_cidr} = {};
 } ## end sub flush
 
 =head1 ERROR CODES / FLAGS
